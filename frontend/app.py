@@ -140,19 +140,30 @@ with model_tab:
     st.caption("R² is a fit metric, not an accuracy percentage. Results are from a chronological historical holdout.")
 
 with live_tab:
-    st.subheader("Live traffic connection")
-    st.warning("No live traffic-volume feed is connected. This dashboard currently uses historical UCI observations and manual forecast inputs.")
-    st.markdown(
-        "A potential external source is [Road511 API](https://road511.com/reference.html), "
-        "which aggregates North American 511 feeds. Its API requires an API key; the free tier documents "
-        "a 15-minute data delay and is not a substitute for the historical model's training data. "
-        "A key and jurisdiction access must be configured before enabling live incident data."
-    )
-    st.markdown(
-        "For official Minnesota traffic-count products, see "
-        "[MnDOT traffic data products](https://www.dot.state.mn.us/traffic/data/data-products.html). "
-        "These are published traffic-count resources, not a guaranteed public live-volume inference API."
-    )
+    st.subheader("Live traffic events · Road511")
+    st.caption("Separate operational feed. Incidents and construction are not measured vehicle counts.")
+    try:
+        live_response = requests.get(f"{API_URL}/live/events", timeout=15)
+        if live_response.status_code == 503:
+            st.warning(live_response.json().get("detail", "Live feed is not configured."))
+            st.code("export ROAD511_API_KEY='your_api_key'\nexport ROAD511_JURISDICTION='MN'")
+        else:
+            live_response.raise_for_status()
+            live_payload = live_response.json()
+            events = live_payload.get("data", [])
+            st.success(f"Road511 connected · jurisdiction {live_payload.get('jurisdiction')} · {len(events)} active events returned")
+            if events:
+                event_frame = pd.json_normalize(events)
+                preferred = [col for col in ["type", "severity", "title", "description", "road", "affected_roads", "start_time", "last_updated"] if col in event_frame.columns]
+                st.dataframe(event_frame[preferred] if preferred else event_frame, use_container_width=True, hide_index=True)
+            else:
+                st.info("No active events were returned for this jurisdiction.")
+            st.caption("Road511 Free plan documents a 15-minute data delay. Paid tiers document real-time delivery.")
+    except requests.RequestException as exc:
+        st.error(f"Could not retrieve the Road511 feed: {exc}")
+    except ValueError:
+        st.error("Road511 returned an unexpected response.")
+    st.markdown("[Road511 API documentation](https://road511.com/reference.html) · [Official MnDOT traffic data products](https://www.dot.state.mn.us/traffic/data/data-products.html)")
 
 st.caption(
     "Dataset: UCI Metro Interstate Traffic Volume (I-94, USA). "
