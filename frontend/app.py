@@ -81,11 +81,15 @@ with overview_tab:
     st.subheader("Weekly traffic trend")
     weekly = pd.DataFrame(analytics["weekly"])
     weekly["week"] = pd.to_datetime(weekly["week"])
-    fig = px.area(weekly, x="week", y="mean_volume",
+    fig = px.line(weekly, x="week", y="mean_volume", markers=False,
                   title="Weekly average traffic volume",
                   labels={"week": "Week", "mean_volume": "Average vehicles"})
-    fig.update_traces(connectgaps=False)
-    fig.update_layout(hovermode="x unified")
+    fig.update_traces(connectgaps=False, line={"width": 2})
+    fig.update_layout(
+        hovermode="x unified",
+        yaxis_title="Average vehicles",
+        xaxis_title="Week",
+    )
     st.plotly_chart(fig, use_container_width=True)
 
     with st.expander("Explore daily historical data"):
