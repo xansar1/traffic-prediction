@@ -52,7 +52,8 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Mean traffic volume", f'{summary["mean_volume"]:,.0f}', "vehicles / observation")
 k2.metric("Peak observed volume", f'{summary["peak_volume"]:,}', "vehicles / observation")
 k3.metric("Historical observations", f'{summary["observations"]:,}')
-k4.metric("Coverage period", f'{summary["period_start"]} → {summary["period_end"]}')
+k4.metric("Latest observation", summary["period_end"])
+st.caption(f'Historical coverage: {summary["period_start"]} to {summary["period_end"]}. Blank intervals in the source timeline are preserved as gaps in the weekly chart.')
 
 st.divider()
 overview_tab, forecast_tab, model_tab, live_tab = st.tabs(
@@ -83,6 +84,7 @@ with overview_tab:
     fig = px.area(weekly, x="week", y="mean_volume",
                   title="Weekly average traffic volume",
                   labels={"week": "Week", "mean_volume": "Average vehicles"})
+    fig.update_traces(connectgaps=False)
     fig.update_layout(hovermode="x unified")
     st.plotly_chart(fig, use_container_width=True)
 
