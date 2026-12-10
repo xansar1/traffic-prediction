@@ -1,6 +1,2 @@
-fastapi==0.111.1
-uvicorn==0.23.1
-sqlalchemy==2.0.22
-pydantic<2
-streamlit==1.26.1
-requests==2.32.0
+# Backend dependencies
+-r backend/requirements.txt
