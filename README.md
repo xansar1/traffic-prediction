@@ -78,7 +78,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Set `TRAFFIC_API_URL` if the API is hosted elsewhere.\n\n## Live traffic data\n\nNo live traffic-volume feed is enabled by default. The dashboard documents Road511 as a possible North American traffic-events integration, but it requires an API key and jurisdiction access. Its free tier is documented with a 15-minute data delay. MnDOT publishes traffic-count products through its official data portal, but these should not be represented as a guaranteed live-volume API. Do not treat live incidents as measured vehicle counts or feed them into this trained model without a validated mapping.
+Set `TRAFFIC_API_URL` if the API is hosted elsewhere.\n\n## Live traffic data\n\nThe optional `GET /live/events` endpoint connects to Road511 active traffic events when `ROAD511_API_KEY` is configured. Set `ROAD511_JURISDICTION` (default `MN`) to select a supported US state/province jurisdiction. The feed contains incidents/construction/advisories, not measured vehicle counts, and is displayed separately from model predictions. Road511 documents a 15-minute delay on its free plan and real-time delivery on paid plans.\n\nExample backend environment configuration:\n\n```bash\nexport ROAD511_API_KEY=\"your_api_key\"\nexport ROAD511_JURISDICTION=\"MN\"\nuvicorn app.main:app --reload\n```\n\nFor official Minnesota traffic-count products, see the [MnDOT traffic data portal](https://www.dot.state.mn.us/traffic/data/data-products.html). These are published traffic-count resources, not a guaranteed public live-volume inference API. Do not treat live incidents as measured vehicle counts or feed them into this trained model without a validated mapping.
 
 ### 4. Run tests
 
