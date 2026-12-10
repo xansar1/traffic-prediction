@@ -1,25 +1,38 @@
 # Smart Traffic Intelligence — V2
 
-An ML-backed traffic forecasting starter for smart-city analysis. V2 separates the FastAPI inference service, model training pipeline, and Streamlit dashboard.
+An ML-backed, next-hour traffic-volume forecasting project using the UCI Metro Interstate Traffic Volume dataset. The V2 architecture separates model training, FastAPI inference, and the Streamlit dashboard.
 
-## Current capabilities
-- FastAPI health and prediction endpoints.
-- Random Forest training pipeline using a user-provided CSV.
-- Congestion classification based on predicted vehicle count versus road capacity.
-- Streamlit dashboard for submitting road-segment features.
-- API tests for health and request validation.
+## Dataset
 
-> **Data honesty:** This repository does not include a verified traffic dataset or live traffic feed. The prediction endpoint returns HTTP 503 until a model has been trained. Do not describe forecasts as live traffic observations.
+Download the official CSV from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume).
+
+Expected filename: `Metro_Interstate_Traffic_Volume.csv`
+
+The dataset contains 48,204 observations from I-94 westbound in the United States (2012–2018). It is not Kerala traffic data. The CSV is not committed to this repository; keep the downloaded file locally.
+
+## V2 capabilities
+
+- Timestamp-aware preprocessing and duplicate timestamp aggregation.
+- Next-hour target with exact-time lags (current hour, 1 hour, 24 hours, and 168 hours).
+- Chronological 80/20 evaluation to avoid random time-series leakage.
+- Random Forest and HistGradientBoosting model comparison.
+- Persistence baseline for context.
+- MAE, RMSE, and R² reporting.
+- FastAPI prediction and evaluation-metrics endpoints.
+- Streamlit dashboard for forecast inputs and model comparison.
 
 ## Project structure
+
 ```
 backend/
-  app/main.py
-  app/schemas.py
-  app/services/predictor.py
+  app/
+    main.py
+    schemas.py
+    services/predictor.py
   scripts/train.py
   tests/test_api.py
   requirements.txt
+  artifacts/              # generated locally; not committed
 frontend/
   app.py
   requirements.txt
@@ -27,28 +40,36 @@ frontend/
 
 ## Setup
 
-### 1. Backend
+### 1. Train the model
+
+From the repository root:
+
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python scripts/train.py --data "$HOME/Downloads/Metro_Interstate_Traffic_Volume.csv"
+```
+
+The script writes `backend/artifacts/traffic_model.joblib` and `backend/artifacts/metrics.json`. It selects the better of the two candidate regressors by test-set MAE. The final 20% of usable timestamps is held out chronologically.
+
+### 2. Start the API
+
+From the `backend` directory:
+
+```bash
 uvicorn app.main:app --reload
 ```
-API docs: http://127.0.0.1:8000/docs
 
-### 2. Train a model
-Prepare a CSV with these columns:
-`hour, day_of_week, day_of_year, temperature, rainfall_mm, vehicle_count, road_capacity, target_vehicle_count`
+- Health: http://127.0.0.1:8000/health
+- Metrics: http://127.0.0.1:8000/metrics
+- Interactive API docs: http://127.0.0.1:8000/docs
 
-Then run from the `backend` directory:
-```bash
-python scripts/train.py --data /absolute/path/to/traffic.csv
-```
-The trained artifact is written to `backend/artifacts/` and is intentionally excluded from Git.
+### 3. Start the dashboard
 
-### 3. Dashboard
-In another terminal:
+In a second terminal, from the repository root:
+
 ```bash
 cd frontend
 python -m venv .venv
@@ -56,18 +77,21 @@ source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
-Set `TRAFFIC_API_URL` if the API is not running at `http://127.0.0.1:8000`.
 
-### 4. Tests
-From the `backend` directory:
+Set `TRAFFIC_API_URL` if the API is hosted elsewhere.
+
+### 4. Run tests
+
+From `backend`:
+
 ```bash
-pip install pytest httpx
 PYTHONPATH=. pytest
 ```
 
-## Important next steps
-1. Select and validate a real traffic dataset; document its source, units, location, and time resolution.
-2. Confirm target definition and feature engineering before interpreting model metrics.
-3. Add chronological train/validation/test splits for time-dependent data.
-4. Evaluate baselines and model drift before any operational deployment.
-5. Integrate an approved live traffic data provider only after validating its terms and API.
+## Interpretation and limitations
+
+- The target is the recorded traffic volume at timestamp t + 1 hour.
+- Lag features are looked up by exact timestamps. Missing hours are not silently treated as adjacent observations.
+- Congestion labels are relative historical-volume bands derived from the training target distribution. They are not road-capacity or engineering-level congestion classifications.
+- This is a historical-data forecasting demonstration, not a live traffic feed and not a Kerala-specific model.
+- Validate generalization and data licensing before operational use.
