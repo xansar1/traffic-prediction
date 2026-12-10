@@ -19,7 +19,7 @@ The dataset contains 48,204 observations from I-94 westbound in the United State
 - Persistence baseline for context.
 - MAE, RMSE, and R² reporting.
 - FastAPI prediction and evaluation-metrics endpoints.
-- Streamlit dashboard for forecast inputs and model comparison.
+- Streamlit Smart City dashboard with interactive hourly, weekday, daily, and weekly historical charts.\n- Historical analytics endpoint (`GET /analytics`) generated alongside model artifacts.
 
 ## Project structure
 
@@ -52,7 +52,7 @@ pip install -r requirements.txt
 python scripts/train.py --data "$HOME/Downloads/Metro_Interstate_Traffic_Volume.csv"
 ```
 
-The script writes `backend/artifacts/traffic_model.joblib` and `backend/artifacts/metrics.json`. It selects the better of the two candidate regressors by test-set MAE. The final 20% of usable timestamps is held out chronologically.
+The script writes `backend/artifacts/traffic_model.joblib`, `backend/artifacts/metrics.json`, and `backend/artifacts/analytics.json`. It selects the better of the two candidate regressors by test-set MAE. The final 20% of usable timestamps is held out chronologically.
 
 ### 2. Start the API
 
@@ -63,7 +63,7 @@ uvicorn app.main:app --reload
 ```
 
 - Health: http://127.0.0.1:8000/health
-- Metrics: http://127.0.0.1:8000/metrics
+- Metrics: http://127.0.0.1:8000/metrics\n- Historical analytics: http://127.0.0.1:8000/analytics
 - Interactive API docs: http://127.0.0.1:8000/docs
 
 ### 3. Start the dashboard
@@ -78,7 +78,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Set `TRAFFIC_API_URL` if the API is hosted elsewhere.
+Set `TRAFFIC_API_URL` if the API is hosted elsewhere.\n\n## Live traffic data\n\nNo live traffic-volume feed is enabled by default. The dashboard documents Road511 as a possible North American traffic-events integration, but it requires an API key and jurisdiction access. Its free tier is documented with a 15-minute data delay. MnDOT publishes traffic-count products through its official data portal, but these should not be represented as a guaranteed live-volume API. Do not treat live incidents as measured vehicle counts or feed them into this trained model without a validated mapping.
 
 ### 4. Run tests
 
