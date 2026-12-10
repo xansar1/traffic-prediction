@@ -1,28 +1,45 @@
 from pathlib import Path
+
 import joblib
 import numpy as np
 
 MODEL_PATH = Path(__file__).resolve().parents[2] / "artifacts" / "traffic_model.joblib"
-FEATURES = ["hour", "day_of_week", "day_of_year", "temperature", "rainfall_mm", "vehicle_count", "road_capacity"]
+FEATURES = [
+    "forecast_hour",
+    "forecast_day_of_week",
+    "forecast_month",
+    "traffic_current",
+    "traffic_1h_ago",
+    "traffic_24h_ago",
+    "traffic_168h_ago",
+]
+
 
 class ModelUnavailableError(RuntimeError):
     pass
 
-def predict(features: dict) -> tuple[float, str]:
-    if not MODEL_PATH.exists():
-        raise ModelUnavailableError("Model is not trained. Add a CSV dataset and run scripts/train.py.")
-    artifact = joblib.load(MODEL_PATH)
-    model = artifact["model"]
-    row = np.array([[features[name] for name in FEATURES]], dtype=float)
-    value = float(model.predict(row)[0])
-    return max(0.0, value), artifact.get("model_name", "RandomForestRegressor")
 
-def classify_congestion(predicted_count: float, capacity: int) -> str:
-    ratio = predicted_count / max(capacity, 1)
-    if ratio < 0.4:
+def load_artifact():
+    if not MODEL_PATH.exists():
+        raise ModelUnavailableError(
+            "Model is not trained. Run scripts/train.py with the Metro Interstate CSV."
+        )
+    return joblib.load(MODEL_PATH)
+
+
+def predict(features: dict) -> tuple[float, str, dict]:
+    artifact = load_artifact()
+    model = artifact["model"]
+    ordered = [features[name] for name in artifact.get("features", FEATURES)]
+    value = float(model.predict(np.asarray([ordered], dtype=float))[0])
+    return max(0.0, value), artifact["model_name"], artifact["metrics"]
+
+
+def classify_congestion(predicted_volume: float, thresholds: dict) -> str:
+    if predicted_volume <= thresholds["low"]:
         return "Low"
-    if ratio < 0.75:
+    if predicted_volume <= thresholds["moderate"]:
         return "Moderate"
-    if ratio < 1.0:
+    if predicted_volume <= thresholds["high"]:
         return "High"
-    return "Severe"
+    return "Very High"
