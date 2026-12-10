@@ -63,12 +63,13 @@ def build_analytics(series: pd.Series) -> dict:
     hourly.columns = ["hour", "mean_volume", "median_volume", "observations"]
     weekday = series.groupby(series.index.dayofweek).agg(["mean", "median", "count"]).reset_index()
     weekday.columns = ["day", "mean_volume", "median_volume", "observations"]
-    weekly = series.resample("W").mean().dropna()
+    weekly = series.resample("W").mean()
     daily = series.resample("D").mean().dropna()
     return {
         "hourly": hourly.round(2).to_dict(orient="records"),
         "weekday": weekday.round(2).to_dict(orient="records"),
-        "weekly": [{"week": i.strftime("%Y-%m-%d"), "mean_volume": round(float(v), 2)}
+        "weekly": [{"week": i.strftime("%Y-%m-%d"),
+                    "mean_volume": round(float(v), 2) if pd.notna(v) else None}
                    for i, v in weekly.items()],
         "daily": [{"date": i.strftime("%Y-%m-%d"), "mean_volume": round(float(v), 2)}
                   for i, v in daily.items()],
