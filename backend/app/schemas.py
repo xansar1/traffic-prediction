@@ -1,16 +1,20 @@
 from pydantic import BaseModel, Field
 
+
 class TrafficFeatures(BaseModel):
-    hour: int = Field(ge=0, le=23)
-    day_of_week: int = Field(ge=0, le=6)
-    day_of_year: int = Field(ge=1, le=366)
-    temperature: float = Field(default=28.0, ge=-20, le=60)
-    rainfall_mm: float = Field(default=0.0, ge=0, le=500)
-    vehicle_count: int = Field(ge=0, le=100000)
-    road_capacity: int = Field(gt=0, le=100000)
+    """Features available when forecasting the next hour."""
+
+    forecast_hour: int = Field(ge=0, le=23)
+    forecast_day_of_week: int = Field(ge=0, le=6)
+    forecast_month: int = Field(ge=1, le=12)
+    traffic_current: float = Field(ge=0, le=100000)
+    traffic_1h_ago: float = Field(ge=0, le=100000)
+    traffic_24h_ago: float = Field(ge=0, le=100000)
+    traffic_168h_ago: float = Field(ge=0, le=100000)
+
 
 class PredictionResponse(BaseModel):
-    predicted_vehicle_count: float
+    predicted_traffic_volume: float
     congestion_level: str
     model_status: str
     model_name: str
