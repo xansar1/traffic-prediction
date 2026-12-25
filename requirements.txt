@@ -1,2 +1,7 @@
-# Backend dependencies
--r backend/requirements.txt
+streamlit>=1.50,<2
+plotly>=6,<7
+pandas>=2.2,<3
+numpy>=2,<3
+joblib>=1.4,<2
+# The saved model must be read by the version that wrote it.
+scikit-learn==1.7.2
